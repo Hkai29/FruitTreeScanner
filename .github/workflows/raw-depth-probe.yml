@@ -1,0 +1,40 @@
+name: Raw depth replay DEBUG probe
+on:
+  push:
+    branches:
+      - 'astra/point-cloud-device-replay-v4'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - name: Checkout only source inputs
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/point_cloud_device_replay/
+            /tools/point_cloud_provenance/ViewLedger.swift
+            /FruitTreeScanner/Core/RendererPointCloudExport.swift
+            /FruitTreeScanner/Core/PointCloudDenoiser.swift
+            /FruitTreeScanner/Core/KDTree.swift
+            /FruitTreeScanner/Domain/Fusion/ImageCameraCoordinateSpace.swift
+      - name: Generate isolated probe and run CPU checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/point_cloud_device_replay/prepare.py "$RUNNER_TEMP/RawDepthProbe"
+          cd "$RUNNER_TEMP/RawDepthProbe"
+          swiftc -O Snapshot.swift PointCloudDenoiser.swift KDTree.swift RawDepthReplay.swift ViewLedger.swift main.swift -o check
+          ./check
+      - name: Build unsigned iOS Simulator probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/RawDepthProbe"
+          xcodebuild -quiet -project RawDepthProbe.xcodeproj -target RawDepthProbe \
+            -configuration Debug -sdk iphonesimulator \
+            CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
