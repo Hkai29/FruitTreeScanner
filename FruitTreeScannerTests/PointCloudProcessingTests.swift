@@ -1631,10 +1631,105 @@ final class PointCloudProcessingTests: XCTestCase {
         }
 
         XCTAssertEqual(sampledPositions(limit: 8), [1, 2, 3, 4, 6, 7, 8, 9])
-        XCTAssertEqual(sampledPositions(limit: 3), [2, 5, 8])
+        // One deterministic pick per three valid returns, not a fixed column.
+        XCTAssertEqual(sampledPositions(limit: 3), [2, 4, 9])
         XCTAssertEqual(sampledPositions(limit: 1), [5])
         XCTAssertEqual(sampledPositions(limit: 12), (1...9).map { Float($0) })
         XCTAssertEqual(sampledPositions(limit: nil), (1...9).map { Float($0) })
+    }
+
+    func testSORRestoresOnlyAttachedHighConfidenceBranchSupport() {
+        // Renderer samples are in metres. The same geometry without scan
+        // confidence must keep the strict candidate-clustering SOR behaviour.
+        let leaf = SIMD3<Float>(0, 1, 0)
+        let twig = SIMD3<Float>(1, 0, 0)
+        let noise = SIMD3<Float>(0, 0, 1)
+        var input: [RendererPointSample] = []
+        for x in -20...20 {
+            for y in -20...20 {
+                let p = SIMD3<Float>(Float(x) * 0.01, Float(y) * 0.01, -1)
+                input.append(RendererPointSample(position: p, color: leaf, confidence: 2))
+            }
+        }
+        for i in 1...24 {
+            let p = SIMD3<Float>(0.2 + Float(i) * 0.02, 0, -1)
+            input.append(RendererPointSample(position: p, color: twig, confidence: 2))
+            input.append(RendererPointSample(
+                position: p + SIMD3<Float>(0, 0, 0.3), color: noise, confidence: 2
+            ))
+        }
+        // A short, disconnected pack cannot support itself.
+        for i in 0..<5 {
+            let p = SIMD3<Float>(-0.1 + Float(i) * 0.008, 0, -0.78)
+            input.append(RendererPointSample(position: p, color: noise, confidence: 2))
+        }
+
+        let strict = PointCloudDenoiser.statisticalOutlierRemovalDetailed(
+            samples: input, position: { $0.position }
+        )
+        let scan = PointCloudDenoiser.statisticalOutlierRemovalDetailed(samples: input)
+        let branchCount = scan.samples.filter { $0.color == twig }.count
+        XCTAssertLessThan(strict.samples.filter { $0.color == twig }.count, 12)
+        XCTAssertGreaterThanOrEqual(branchCount, 20)
+        XCTAssertFalse(scan.samples.contains { $0.color == noise })
+        XCTAssertEqual(scan.stats.retainedCount, scan.samples.count)
+        XCTAssertEqual(scan.stats.threshold, strict.stats.threshold)
+        XCTAssertEqual(
+            PointCloudDenoiser.statisticalOutlierRemoval(samples: Array(input.reversed())).map(\.position),
+            scan.samples.reversed().map(\.position)
+        )
+        for level: Float in [0, 1] {
+            let weaker = input.map {
+                RendererPointSample(
+                    position: $0.position, color: $0.color,
+                    confidence: $0.color == twig ? level : $0.confidence
+                )
+            }
+            XCTAssertEqual(
+                PointCloudDenoiser.statisticalOutlierRemoval(samples: weaker).map(\.position),
+                strict.samples.map(\.position)
+            )
+        }
+    }
+
+    func testBoundedSnapshotBreaksAlternatingScanPhaseAndPreservesOrder() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else {
+            throw XCTSkip("Metal device not available")
+        }
+        let particles = (1...512).map {
+            ParticleUniforms(position: SIMD3<Float>(Float($0), 0, 1), color: .zero, confidence: 2)
+        }
+        let buffer = MetalBuffer<ParticleUniforms>(device: device, array: particles, index: 0)
+        let result = RendererPointCloudSnapshot.makeFilteredSamples(
+            particlesBuffer: buffer, currentPointCount: particles.count, currentPointIndex: 0,
+            maxPoints: particles.count, voxelSize: 0.5, confidenceThreshold: 1, inputSampleLimit: 256
+        )
+        let ids = result.map { Int($0.position.x) - 1 }
+        XCTAssertEqual(ids.map { $0 / 2 }, Array(0..<256))
+        XCTAssertTrue((120...136).contains(ids.filter { $0.isMultiple(of: 2) }.count))
+    }
+
+    func testSnapshotKeepsFirstVoxelOrderAndRejectsInvalidKeys() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else {
+            throw XCTSkip("Metal device not available")
+        }
+        func particle(_ x: Float, _ level: Float) -> ParticleUniforms {
+            ParticleUniforms(position: SIMD3<Float>(x, 0, 1), color: .zero, confidence: level)
+        }
+        let particles = [
+            particle(-0.4, 1), particle(0.1, 2), particle(-0.3, 2), particle(-0.2, 2),
+            particle(.greatestFiniteMagnitude, 2), particle(2, .infinity)
+        ]
+        let buffer = MetalBuffer<ParticleUniforms>(device: device, array: particles, index: 0)
+        func snapshot(size: Float) -> [RendererPointSample] {
+            RendererPointCloudSnapshot.makeFilteredSamples(
+                particlesBuffer: buffer, currentPointCount: particles.count, currentPointIndex: 0,
+                maxPoints: particles.count, voxelSize: size, confidenceThreshold: 1
+            )
+        }
+        XCTAssertEqual(snapshot(size: 1).map { $0.position.x }, [-0.3, 0.1])
+        XCTAssertTrue(snapshot(size: 0).isEmpty)
+        XCTAssertTrue(snapshot(size: .nan).isEmpty)
     }
 
     func testFinalExportAndAnalysisUsePaperFiveMillimeterSpatialHash() throws {

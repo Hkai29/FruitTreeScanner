@@ -75,7 +75,8 @@ enum RendererPointCloudSnapshot {
         confidenceThreshold: Int,
         inputSampleLimit: Int? = nil
     ) -> [RendererPointSample] {
-        guard currentPointCount > 0 else { return [] }
+        guard currentPointCount > 0, currentPointCount <= maxPoints,
+              voxelSize.isFinite, voxelSize > 0 else { return [] }
 
         let validPointCount: Int
         if inputSampleLimit != nil {
@@ -91,45 +92,88 @@ enum RendererPointCloudSnapshot {
         let sampleBudget = min(inputSampleLimit.map { max($0, 1) } ?? validPointCount, validPointCount)
         guard sampleBudget > 0 else { return [] }
 
-        // Spread the full budget over valid points instead of rounding the stride up.
-        // Invalid points don't advance the phase. Center it to avoid a first-slot bias.
-        let skippedBudget = validPointCount - sampleBudget
-        var samplingPhase = validPointCount / 2
-        var remainingSamples = sampleBudget
-        var bestSamplesByVoxel: [RendererVoxelKey: RendererPointSample] = [:]
-        bestSamplesByVoxel.reserveCapacity(min(sampleBudget, 200_000))
+        var plan = ValidPointSampler(count: validPointCount, budget: sampleBudget)
+        var validOrdinal = 0
+        var nextOrdinal = plan.next()
+        // Preserve first-seen voxel order, including when a better sample replaces
+        // an earlier winner. Dictionary iteration order is randomized per launch.
+        var voxelIndices: [RendererVoxelKey: Int] = [:]
+        var winners: [RendererPointSample] = []
+        let capacity = min(sampleBudget, 200_000)
+        voxelIndices.reserveCapacity(capacity)
+        winners.reserveCapacity(capacity)
 
-        var i = 0
-        while i < currentPointCount && remainingSamples > 0 {
+        for i in 0..<currentPointCount {
+            guard let target = nextOrdinal else { break }
             let bufferIndex = (currentPointIndex - currentPointCount + i + maxPoints) % maxPoints
             let particle = particlesBuffer[bufferIndex]
-            defer { i += 1 }
-            guard let sample = makeExportableSample(
-                from: particle,
-                confidenceThreshold: confidenceThreshold
-            ) else { continue }
-            if samplingPhase < skippedBudget {
-                samplingPhase += sampleBudget
-                continue
-            }
-            samplingPhase -= skippedBudget
-            remainingSamples -= 1
+            guard isExportableParticle(particle, confidenceThreshold: confidenceThreshold) else { continue }
+            let ordinal = validOrdinal
+            validOrdinal += 1
+            guard ordinal == target else { continue }
+            nextOrdinal = plan.next()
 
-            let key = voxelKey(for: sample.position, size: voxelSize)
-            if let existing = bestSamplesByVoxel[key], existing.confidence >= sample.confidence {
-                continue
+            let sample = RendererPointSample(
+                position: particle.position, color: clampColor(particle.color),
+                confidence: particle.confidence
+            )
+            guard let key = voxelKey(for: sample.position, size: voxelSize) else { continue }
+            if let index = voxelIndices[key] {
+                if sample.confidence > winners[index].confidence {
+                    winners[index] = sample
+                }
+            } else {
+                voxelIndices[key] = winners.count
+                winners.append(sample)
             }
-            bestSamplesByVoxel[key] = sample
         }
 
-        return Array(bestSamplesByVoxel.values)
+        return winners
+    }
+
+    /// One pick per disjoint stratum of valid returns. A fixed midpoint can
+    /// repeatedly pick just one scan column (e.g. every other return at 2:1).
+    /// Rotate within strata by the golden-ratio fraction in unsigned Q32.
+    private struct ValidPointSampler {
+        let budget: Int
+        let width: Int
+        let remainder: Int
+        var carry: Int
+        var start = 0
+        var phase: UInt32 = 0x8000_0000
+        var remaining: Int
+
+        init(count: Int, budget: Int) {
+            self.budget = budget
+            width = count / budget
+            remainder = count % budget
+            carry = budget / 2
+            remaining = budget
+        }
+
+        mutating func next() -> Int? {
+            guard remaining > 0 else { return nil }
+            remaining -= 1
+            var size = width
+            if carry >= budget - remainder {
+                carry -= budget - remainder
+                size += 1
+            } else {
+                carry += remainder
+            }
+            let offset = Int((UInt64(phase) * UInt64(size)) >> 32)
+            let ordinal = start + offset
+            phase &+= 0x9E37_79B9
+            start += size
+            return ordinal
+        }
     }
 
     static func isExportableParticle(
         _ particle: ParticleUniforms,
         confidenceThreshold: Int
     ) -> Bool {
-        guard particle.confidence >= Float(confidenceThreshold) else { return false }
+        guard particle.confidence.isFinite, particle.confidence >= Float(confidenceThreshold) else { return false }
         let position = particle.position
         guard position.x.isFinite, position.y.isFinite, position.z.isFinite else { return false }
         guard simd_length_squared(position) > 0.000001 else { return false }
@@ -151,13 +195,12 @@ enum RendererPointCloudSnapshot {
         )
     }
 
-    private static func voxelKey(for position: SIMD3<Float>, size: Float) -> RendererVoxelKey {
+    private static func voxelKey(for position: SIMD3<Float>, size: Float) -> RendererVoxelKey? {
         let invSize = 1.0 / size
-        return RendererVoxelKey(
-            x: Int32(floor(position.x * invSize)),
-            y: Int32(floor(position.y * invSize)),
-            z: Int32(floor(position.z * invSize))
-        )
+        guard let x = Int32(exactly: floor(position.x * invSize)),
+              let y = Int32(exactly: floor(position.y * invSize)),
+              let z = Int32(exactly: floor(position.z * invSize)) else { return nil }
+        return RendererVoxelKey(x: x, y: y, z: z)
     }
 
     static func clampColorPublic(_ color: SIMD3<Float>) -> SIMD3<Float> {
