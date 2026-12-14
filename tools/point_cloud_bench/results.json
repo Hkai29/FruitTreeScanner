@@ -1,0 +1,678 @@
+{
+  "baseline_commit": "eb807eacb8ed10cb1d402811e9a4c155b5000c07",
+  "candidate_commit": "ed32837a4ecc90d29293aa58db9ed3d1ecee546b",
+  "candidate_git_blobs": {
+    "RendererPointCloudExport.swift": "87f37fac41af71b237a1b1c64cbdd07616921c23",
+    "PointCloudDenoiser.swift": "2d7ec407f717a0acf8d4b93bcb536abf716b39e3",
+    "KDTree.swift": "fa5adb715bdb57ae69804ff67ed762987e097e50"
+  },
+  "environment": "Swift 6.0.3 -O, Linux x86-64, CPU buffer and SIMD shims; no iOS or Metal",
+  "attached_ghost": {
+    "0": [
+      2,
+      2
+    ],
+    "1": [
+      2,
+      2
+    ],
+    "2": [
+      2,
+      17
+    ]
+  },
+  "boundary_probe": {
+    "120000": {
+      "baseline": {
+        "input": 120001,
+        "median_ms": 347.655274,
+        "ms": [
+          347.655274,
+          402.811066,
+          364.077386,
+          313.346209,
+          333.060452
+        ],
+        "retained": 59024,
+        "sampled": 60001
+      },
+      "candidate": {
+        "input": 120001,
+        "median_ms": 618.286737,
+        "ms": [
+          641.884931,
+          612.020495,
+          603.366707,
+          629.264023,
+          618.286737
+        ],
+        "retained": 119022,
+        "sampled": 120000
+      }
+    },
+    "240000": {
+      "baseline": {
+        "input": 240001,
+        "median_ms": 19.032362,
+        "ms": [
+          25.098333,
+          19.032362,
+          16.408144,
+          18.022152,
+          22.978383
+        ],
+        "retained": 120001,
+        "sampled": 120001
+      },
+      "candidate": {
+        "input": 240001,
+        "median_ms": 37.327699,
+        "ms": [
+          37.390834,
+          37.327699,
+          37.624151,
+          37.208513,
+          36.542023
+        ],
+        "retained": 240000,
+        "sampled": 240000
+      }
+    }
+  },
+  "failures": [],
+  "field_review_required": true,
+  "floating_dense_16": [
+    16,
+    16
+  ],
+  "medium_true_branch": [
+    2,
+    2
+  ],
+  "sampling": {
+    "baseline": {
+      "9": {
+        "budget": 8,
+        "count": 5,
+        "prefix_error": 3.111111111111111,
+        "stable": true
+      },
+      "137": {
+        "budget": 31,
+        "count": 28,
+        "prefix_error": 3.5474452554744524,
+        "stable": true
+      },
+      "4096": {
+        "budget": 2048,
+        "count": 2048,
+        "even": 2048,
+        "prefix_error": 0.5,
+        "stable": true
+      },
+      "120000": {
+        "budget": 120000,
+        "count": 120000,
+        "prefix_error": 0,
+        "stable": true
+      },
+      "120001": {
+        "budget": 120000,
+        "count": 60001,
+        "prefix_error": 59999.00000833326,
+        "stable": true
+      },
+      "240001": {
+        "budget": 240000,
+        "count": 120001,
+        "prefix_error": 119999.00000416665,
+        "stable": true
+      }
+    },
+    "candidate": {
+      "9": {
+        "budget": 8,
+        "count": 8,
+        "prefix_error": 0.4444444444444444,
+        "stable": true
+      },
+      "137": {
+        "budget": 31,
+        "count": 31,
+        "prefix_error": 0.8686131386861314,
+        "stable": true
+      },
+      "4096": {
+        "budget": 2048,
+        "count": 2048,
+        "even": 1023,
+        "prefix_error": 0.5,
+        "stable": true
+      },
+      "120000": {
+        "budget": 120000,
+        "count": 120000,
+        "prefix_error": 0,
+        "stable": true
+      },
+      "120001": {
+        "budget": 120000,
+        "count": 120000,
+        "prefix_error": 0.5000041666319447,
+        "stable": true
+      },
+      "240001": {
+        "budget": 240000,
+        "count": 240000,
+        "prefix_error": 0.5000020833246528,
+        "stable": true
+      }
+    }
+  },
+  "scenes": [
+    {
+      "baseline": {
+        "branch": [
+          2,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "candidate": {
+        "branch": [
+          23,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "input_sha256": "e084a306caf424543c6c35c1c4d67e466aa788076a2180abd10ead8bcc897b73",
+      "proxy_mismatches": 0,
+      "seed": 94
+    },
+    {
+      "baseline": {
+        "branch": [
+          2,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "candidate": {
+        "branch": [
+          23,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "input_sha256": "f5a61a9f8d604d44447c98a8c19802f19e542b4ed6029e99c195f72c05f47a3d",
+      "proxy_mismatches": 0,
+      "seed": 95
+    },
+    {
+      "baseline": {
+        "branch": [
+          3,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "candidate": {
+        "branch": [
+          23,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "input_sha256": "f3c3cf2dfb347eb989af084904c5fb38c650d2ca4b25b9731cee1cd76951f222",
+      "proxy_mismatches": 0,
+      "seed": 876
+    },
+    {
+      "baseline": {
+        "branch": [
+          3,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "candidate": {
+        "branch": [
+          23,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "input_sha256": "85ed9511fe337d998af7071e8fd61907a78ada501a1b9e4ab50dfb9625c9cf3c",
+      "proxy_mismatches": 0,
+      "seed": 877
+    },
+    {
+      "baseline": {
+        "branch": [
+          2,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "candidate": {
+        "branch": [
+          23,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "input_sha256": "4f735e1660e470d88e6e7a2281604c5810c0665e7b6b2ff3f74753652ca1e4af",
+      "proxy_mismatches": 0,
+      "seed": 3107
+    },
+    {
+      "baseline": {
+        "branch": [
+          2,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "candidate": {
+        "branch": [
+          23,
+          24
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "input_sha256": "dc6414362908b0d6b4b1ef925ea3d020a1b72ef13810e13dfb6ef0ba4ad55fb6",
+      "proxy_mismatches": 0,
+      "seed": 3108
+    },
+    {
+      "baseline": {
+        "branch": [
+          0,
+          0
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "candidate": {
+        "branch": [
+          0,
+          0
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "input_sha256": "31b1d0cc374ffe7e139db537bdf51181c390b193400ba7b6cd42ed98d83bdaed",
+      "proxy_mismatches": 0,
+      "seed": 8111
+    },
+    {
+      "baseline": {
+        "branch": [
+          0,
+          0
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "candidate": {
+        "branch": [
+          0,
+          0
+        ],
+        "canopy": [
+          1681,
+          1681
+        ],
+        "isolated": [
+          0,
+          8
+        ],
+        "pack": [
+          0,
+          15
+        ],
+        "sparse": [
+          168,
+          170
+        ],
+        "streak": [
+          0,
+          18
+        ]
+      },
+      "input_sha256": "47015a1b9aacd75ceddba9fef1db578049729fcc39e88660dedff690ae3830f2",
+      "proxy_mismatches": 0,
+      "seed": 8112
+    }
+  ],
+  "stress_120k": {
+    "baseline": {
+      "median_ms": 822.075746,
+      "ms": [
+        822.075746,
+        818.327525,
+        831.268243,
+        833.344282,
+        821.594838
+      ],
+      "peak_process_bytes": 42180608
+    },
+    "candidate": {
+      "median_ms": 853.835073,
+      "ms": [
+        830.704471,
+        853.835073,
+        862.650629,
+        812.420398,
+        918.100885
+      ],
+      "peak_process_bytes": 42622976
+    }
+  },
+  "prior_same_input_stress_120k": {
+    "baseline": {
+      "median_ms": 801.796704,
+      "ms": [
+        858.63042,
+        793.675914,
+        834.806281,
+        801.758192,
+        801.796704
+      ],
+      "peak_process_bytes": 42201088
+    },
+    "candidate": {
+      "median_ms": 928.085937,
+      "ms": [
+        898.528777,
+        1002.778527,
+        914.511939,
+        1040.605873,
+        928.085937
+      ],
+      "peak_process_bytes": 42647552
+    }
+  }
+}
