@@ -12,6 +12,7 @@ final class RawDepthReplay {
     }
 
     struct Report {
+        let sweep: (narrow: Int, wide: Int)?
         let regions: [RegionCount]
         let rawCount: Int
         let winnerSlots: [Int]
@@ -136,7 +137,7 @@ final class RawDepthReplay {
                 if confirmed.contains(sample.slot) { counts[i].supported += 1 }
             }
         }
-        return Report(regions: counts, rawCount: id.count, winnerSlots: samples.map(\.slot),
+        return Report(sweep: sensitivity ? (nearby.count, wide.count) : nil, regions: counts, rawCount: id.count, winnerSlots: samples.map(\.slot),
                       strictSlots: strict, proposedSlots: extra, confirmedSlots: confirmed)
     }
 }
