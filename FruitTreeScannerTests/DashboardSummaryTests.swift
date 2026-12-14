@@ -328,11 +328,14 @@ private final class RootLaunchUIHarness {
         image.name = "RootLaunch-\(phase)"
         image.lifetime = .keepAlways
         test.add(image)
-        let text = XCTAttachment(string: elements.compactMap {
-            guard let label = $0.accessibilityLabel else { return nil }
-            return String(describing: type(of: $0)) + " [" + String($0.accessibilityTraits.rawValue) +
-                "] control=" + String($0 is UIControl) + " " + label + " = " + ($0.accessibilityValue ?? "")
-        }.joined(separator: "\n"))
+        let diagnosticLines: [String] = elements.compactMap { element -> String? in
+            guard let label = element.accessibilityLabel else { return nil }
+            let kind = String(describing: type(of: element))
+            let traits = element.accessibilityTraits.rawValue
+            let value = element.accessibilityValue ?? ""
+            return "\(kind) [\(traits)] control=\(element is UIControl) \(label) = \(value)"
+        }
+        let text = XCTAttachment(string: diagnosticLines.joined(separator: "\n"))
         text.name = "RootLaunch-\(phase)-accessibility"
         text.lifetime = .keepAlways
         test.add(text)
@@ -2077,11 +2080,14 @@ final class DashboardSummaryTests: XCTestCase {
             image.name = "RootSettings-\(phase)"
             image.lifetime = .keepAlways
             add(image)
-            let text = XCTAttachment(string: elements(in: window).compactMap {
-                guard let label = $0.accessibilityLabel else { return nil }
-                return String(describing: type(of: $0)) + " [" + String($0.accessibilityTraits.rawValue) + "] " +
-                    label + " = " + ($0.accessibilityValue ?? "")
-            }.joined(separator: "\n"))
+            let diagnosticLines: [String] = elements(in: window).compactMap { element -> String? in
+                guard let label = element.accessibilityLabel else { return nil }
+                let kind = String(describing: type(of: element))
+                let traits = element.accessibilityTraits.rawValue
+                let value = element.accessibilityValue ?? ""
+                return "\(kind) [\(traits)] \(label) = \(value)"
+            }
+            let text = XCTAttachment(string: diagnosticLines.joined(separator: "\n"))
             text.name = "RootSettings-\(phase)-accessibility"
             text.lifetime = .keepAlways
             add(text)
