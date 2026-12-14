@@ -1,0 +1,92 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        __FILE_OBJECTS__
+        100000000000000000000001 = {
+            isa = PBXProject;
+            attributes = { LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; };
+            buildConfigurationList = 100000000000000000000002;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            hasScannedForEncodings = 0;
+            knownRegions = (en, Base);
+            mainGroup = 100000000000000000000003;
+            productRefGroup = 100000000000000000000004;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (100000000000000000000005);
+        };
+        100000000000000000000002 = {
+            isa = XCConfigurationList; buildConfigurations = (100000000000000000000006);
+            defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;
+        };
+        100000000000000000000003 = {
+            isa = PBXGroup; children = (__FILE_IDS__, 100000000000000000000004);
+            sourceTree = "<group>";
+        };
+        100000000000000000000004 = {
+            isa = PBXGroup; name = Products; children = (100000000000000000000007);
+            sourceTree = "<group>";
+        };
+        100000000000000000000005 = {
+            isa = PBXNativeTarget; buildConfigurationList = 100000000000000000000008;
+            buildPhases = (100000000000000000000009, 10000000000000000000000A, 10000000000000000000000B);
+            buildRules = (); dependencies = (); name = RawDepthProbe; productName = RawDepthProbe;
+            productReference = 100000000000000000000007;
+            productType = "com.apple.product-type.application";
+        };
+        100000000000000000000006 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CLANG_ENABLE_MODULES = YES;
+                IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+                SDKROOT = iphoneos;
+                SWIFT_VERSION = 5.0;
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+            };
+            name = Debug;
+        };
+        100000000000000000000007 = {
+            isa = PBXFileReference; explicitFileType = wrapper.application;
+            includeInIndex = 0; path = RawDepthProbe.app; sourceTree = BUILT_PRODUCTS_DIR;
+        };
+        100000000000000000000008 = {
+            isa = XCConfigurationList; buildConfigurations = (10000000000000000000000C);
+            defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug;
+        };
+        100000000000000000000009 = {
+            isa = PBXSourcesBuildPhase; buildActionMask = 2147483647;
+            files = (__BUILD_IDS__); runOnlyForDeploymentPostprocessing = 0;
+        };
+        10000000000000000000000A = {
+            isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647;
+            files = (); runOnlyForDeploymentPostprocessing = 0;
+        };
+        10000000000000000000000B = {
+            isa = PBXResourcesBuildPhase; buildActionMask = 2147483647;
+            files = (); runOnlyForDeploymentPostprocessing = 0;
+        };
+        10000000000000000000000C = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGN_STYLE = Automatic;
+                CURRENT_PROJECT_VERSION = 1;
+                ENABLE_PREVIEWS = NO;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_NSCameraUsageDescription = "Use raw LiDAR depth for a local branch-support test only.";
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                MARKETING_VERSION = 0.1;
+                PRODUCT_BUNDLE_IDENTIFIER = org.fruittreescanner.RawDepthProbe;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+    };
+    rootObject = 100000000000000000000001;
+}
