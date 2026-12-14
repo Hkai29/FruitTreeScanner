@@ -1602,6 +1602,41 @@ final class PointCloudProcessingTests: XCTestCase {
         XCTAssertEqual(result[0].color, SIMD3<Float>(0, 1, 0), "Higher-confidence particle's color should be kept")
     }
 
+    func testBoundedSnapshotUsesFullBudgetAcrossValidPointsInWrappedBuffer() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else {
+            try XCTSkipIf(true, "Metal device not available")
+            return
+        }
+
+        let valid = (1...9).map {
+            ParticleUniforms(position: SIMD3<Float>(Float($0), 0, 1), color: .zero, confidence: 2)
+        }
+        let invalid = ParticleUniforms(position: .zero, color: .zero, confidence: 2)
+        let chronological = valid.flatMap { [$0, invalid] }
+        let writeIndex = 5
+        let physicalOrder = Array(chronological.suffix(writeIndex))
+            + Array(chronological.dropLast(writeIndex))
+        let buffer = MetalBuffer<ParticleUniforms>(device: device, array: physicalOrder, index: 0)
+
+        func sampledPositions(limit: Int?) -> [Float] {
+            RendererPointCloudSnapshot.makeFilteredSamples(
+                particlesBuffer: buffer,
+                currentPointCount: chronological.count,
+                currentPointIndex: writeIndex,
+                maxPoints: physicalOrder.count,
+                voxelSize: 0.5,
+                confidenceThreshold: 1,
+                inputSampleLimit: limit
+            ).map { $0.position.x }.sorted()
+        }
+
+        XCTAssertEqual(sampledPositions(limit: 8), [1, 2, 3, 4, 6, 7, 8, 9])
+        XCTAssertEqual(sampledPositions(limit: 3), [2, 5, 8])
+        XCTAssertEqual(sampledPositions(limit: 1), [5])
+        XCTAssertEqual(sampledPositions(limit: 12), (1...9).map { Float($0) })
+        XCTAssertEqual(sampledPositions(limit: nil), (1...9).map { Float($0) })
+    }
+
     func testFinalExportAndAnalysisUsePaperFiveMillimeterSpatialHash() throws {
         guard let device = MTLCreateSystemDefaultDevice() else {
             try XCTSkipIf(true, "Metal device not available")

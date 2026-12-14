@@ -88,17 +88,19 @@ enum RendererPointCloudSnapshot {
         } else {
             validPointCount = currentPointCount
         }
-        let sampleStep = inputSampleLimit.map { limit in
-            let clampedLimit = max(limit, 1)
-            return max((validPointCount + clampedLimit - 1) / clampedLimit, 1)
-        } ?? 1
+        let sampleBudget = min(inputSampleLimit.map { max($0, 1) } ?? validPointCount, validPointCount)
+        guard sampleBudget > 0 else { return [] }
+
+        // Spread the full budget over valid points instead of rounding the stride up.
+        // Invalid points don't advance the phase. Center it to avoid a first-slot bias.
+        let skippedBudget = validPointCount - sampleBudget
+        var samplingPhase = validPointCount / 2
+        var remainingSamples = sampleBudget
         var bestSamplesByVoxel: [RendererVoxelKey: RendererPointSample] = [:]
-        bestSamplesByVoxel.reserveCapacity(min(validPointCount / sampleStep, 200_000))
+        bestSamplesByVoxel.reserveCapacity(min(sampleBudget, 200_000))
 
         var i = 0
-        var validOrdinal = 0
-        var sampledCount = 0
-        while i < currentPointCount {
+        while i < currentPointCount && remainingSamples > 0 {
             let bufferIndex = (currentPointIndex - currentPointCount + i + maxPoints) % maxPoints
             let particle = particlesBuffer[bufferIndex]
             defer { i += 1 }
@@ -106,12 +108,12 @@ enum RendererPointCloudSnapshot {
                 from: particle,
                 confidenceThreshold: confidenceThreshold
             ) else { continue }
-            // 步长应用于有效证据序号，避免深度孔洞与固定槽位相位重合。
-            let shouldSample = validOrdinal % sampleStep == 0
-            validOrdinal += 1
-            guard shouldSample else { continue }
-            if let limit = inputSampleLimit, sampledCount >= max(limit, 1) { break }
-            sampledCount += 1
+            if samplingPhase < skippedBudget {
+                samplingPhase += sampleBudget
+                continue
+            }
+            samplingPhase -= skippedBudget
+            remainingSamples -= 1
 
             let key = voxelKey(for: sample.position, size: voxelSize)
             if let existing = bestSamplesByVoxel[key], existing.confidence >= sample.confidence {
