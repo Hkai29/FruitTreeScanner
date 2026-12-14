@@ -89,3 +89,23 @@ jig.reset()
 precondition(jig.append(view: start, points: [hit(-0.15)]))
 precondition(jig.finish(regions: badRig) == nil)
 print("Region checks passed")
+
+let sweepRig = RegionFrame(origin: SIMD3(1.0,0.15,0), right: rig.right, up: rig.up, back: rig.back)
+for delta: Float in [0.001,0.004,0.007,0.010] {
+    let shifted = twig.map { Hit(position: $0.position + SIMD3(0,0,delta), confidence: 2) }
+    func run(_ sweep: Bool) -> RawDepthReplay.Report {
+        let r = RawDepthReplay(capacity: count, budget: count)
+        precondition(r.append(view: start, points: firstView))
+        precondition(r.append(view: side, points: shifted))
+        return r.finish(regions: sweepRig, sensitivity: sweep)!
+    }
+    let plain = run(false), swept = run(true)
+    precondition(plain.retainedSlots == swept.retainedSlots && plain.confirmedSlots == swept.confirmedSlots)
+    for c in swept.regions {
+        precondition(c.supported3 <= c.supported && c.supported <= c.supported8 && c.supported8 <= c.proposed)
+    }
+    if delta > 0.003 { precondition(swept.regions[0].supported3 == 0) }
+    if delta < 0.005 { precondition(swept.regions[0].supported > 0) }
+    if delta > 0.008 { precondition(swept.regions[0].supported8 == 0) }
+}
+print("PASS bounded regional sweep, identical default accepted slots")

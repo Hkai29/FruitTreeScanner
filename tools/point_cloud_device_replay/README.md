@@ -17,7 +17,13 @@ open RawDepthProbe.xcodeproj
 
 Use your development team and an available bundle identifier under Signing & Capabilities. Choose your device and Debug. The application has no Release configuration. The simulator can check compilation but cannot capture LiDAR. On Linux the first four commands through the CPU check work with Swift 6.0.3 and a small vector-math compatibility layer; omit the final `open`.
 
-**Explicit start only:** face the rear camera toward a stationary branch about 1–2 m away. Tap “开始一次测试”, allow camera access, then move laterally by roughly 20–30 cm without losing tracking. Twelve accepted frames, at least 240 ms apart, are collected within 15 seconds. A timeout, interruption, backgrounding or tracking loss after capture starts discards the attempt. For a negative control repeat from a stationary pose. Output is aggregate counts and replay time, not accuracy. The app records no images, position files, trajectories, raw scan files or network uploads. World-space points, camera centres and frame times exist transiently in memory to validate independent support; they are not logged. Use only where camera use is permitted.
+**Explicit start only:** follow [the two-volume jig protocol](REGIONS.md) at **1 m**. Hold level, phone top edge to the left, until first lock. Tap “开始一次测试”, allow camera access, then move laterally by roughly 20–30 cm without losing tracking. Twelve accepted frames, at least 240 ms apart, are collected within 15 seconds. A timeout, interruption, backgrounding or tracking loss after capture starts discards the attempt. For a negative control repeat from a stationary pose. Output is aggregate counts and replay time, not accuracy. The app records no images, position files, trajectories, raw scan files or network uploads. World-space points, camera centres and frame times exist transiently in memory to validate independent support; they are not logged. Use only where camera use is permitted.
+
+## v6 sensitivity diagnostic
+
+This branch's standalone app explicitly requests a 3/5/8 mm sensitivity sweep on its frozen snapshot. Library calls default to sweep off (3/8 fields are unpopulated zero placeholders then). Each physical witness selects one nearest eligible proposal across both volumes and outside them. The 8 mm search uses at most 125 cells per return, inner cells first. Repeated votes for a proposal count once at each qualifying radius. Only 5 mm affects retention. Extra runtime is part of reported replay time.
+
+Do not infer registration error from these counts. Offsets can split 5 mm voxel winners and change SOR proposals even before matching. Wide matches can be unrelated neighbours or persistent ghosts. A zero without proposals is inconclusive. Compare only within the same frozen scene, and record winners, proposals and clipping as well as supported counts. Synthetic shift checks validate implementation, not physical camera calibration.
 
 ## Scope and safeguards
 

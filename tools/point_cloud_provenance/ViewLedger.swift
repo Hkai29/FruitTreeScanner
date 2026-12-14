@@ -142,7 +142,8 @@ final class ViewLedger {
     /// restoration is permissible. Existing strict SOR survivors are not proposals.
     /// The caller must use a stopped, immutable buffer matching expected.
     func corroborated(
-        expected: Identity, proposals: Set<Int>, read: (Int) -> Return?
+        expected: Identity, proposals: Set<Int>,
+        observeNearest: ((Int, Float) -> Void)? = nil, read: (Int) -> Return?
     ) -> Set<Int>? {
         lock.lock()
         guard !failed, !reading, pending.isEmpty, expected == identity,
@@ -176,6 +177,9 @@ final class ViewLedger {
         }
         guard !anchors.isEmpty else { return [] }
 
+        let sweep = observeNearest != nil
+        let search = sweep ? Self.wideOffsets : Self.offsets
+        let limit: Float = sweep ? 0.008 : Self.radius
         var confirmed = Set<Int>()
         // Search adjacent cells too: the two readings can straddle a boundary.
         // Use raw returns BEFORE sampling or voxel deduplication discards repeats.
@@ -188,17 +192,19 @@ final class ViewLedger {
                 // observations cannot spill over to their neighbours.
                 var best: Int?
                 var bestDistance = Float.infinity
-                for delta in Self.offsets {
+                for delta in search {
                     guard let a = anchors[cell &+ delta], a.slot != slot else { continue }
                     let d = Self.squared(other.position - a.point)
-                    guard d <= Self.radius * Self.radius, d < bestDistance,
+                    guard d <= limit * limit, d < bestDistance,
                           Self.separated(a.view, span.view, at: a.point) else { continue }
                     best = a.slot   // Equal distances use fixed cell traversal order.
                     bestDistance = d
                 }
                 if let best {
+                    observeNearest?(best, bestDistance)
+                    guard bestDistance <= Self.radius * Self.radius else { continue }
                     confirmed.insert(best)
-                    if confirmed.count == anchors.count { return confirmed }
+                    if !sweep && confirmed.count == anchors.count { return confirmed }
                 }
             }
         }
@@ -211,6 +217,19 @@ final class ViewLedger {
         for x: Int32 in -1...1 {
             for y: Int32 in -1...1 {
                 for z: Int32 in -1...1 { result.append(SIMD3(x, y, z)) }
+            }
+        }
+        return result
+    }()
+
+    // 8 mm spans up to two 5 mm cells. Keep inner tie ordering unchanged.
+    private static let wideOffsets: [SIMD3<Int32>] = {
+        var result = offsets
+        for x: Int32 in -2...2 {
+            for y: Int32 in -2...2 {
+                for z: Int32 in -2...2 where max(abs(x),abs(y),abs(z)) == 2 {
+                    result.append(SIMD3(x,y,z))
+                }
             }
         }
         return result

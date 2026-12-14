@@ -2,7 +2,7 @@ name: Raw depth DEBUG probe regional jig
 on:
   push:
     branches:
-      - 'astra/point-cloud-region-probe-v5'
+      - 'astra/point-cloud-region-sensitivity-v6'
 permissions:
   contents: read
 jobs:

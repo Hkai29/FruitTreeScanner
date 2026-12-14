@@ -99,7 +99,7 @@ final class RawDepthReplay {
 
     /// Freeze once. A missing/failed ledger does not authorize any recovery.
     /// Calling reset starts an entirely new generation.
-    func finish(regions: RegionFrame? = nil) -> Report? {
+    func finish(regions: RegionFrame? = nil, sensitivity: Bool = false) -> Report? {
         lock.lock()
         defer { lock.unlock() }
         guard open, let id = ledger.readyIdentity(), id.count > 0 else { return nil }
@@ -112,7 +112,12 @@ final class RawDepthReplay {
             scanConfidence: { $0.confidence }, position: { $0.position }
         )
         let strict = Set(geometry.samples.map(\.slot)).subtracting(extra)
-        guard let confirmed = ledger.corroborated(expected: id, proposals: extra, read: { slot in
+        var nearby = Set<Int>(), wide = Set<Int>()
+        let observe: ((Int, Float) -> Void)? = sensitivity ? { slot, d2 in
+            wide.insert(slot)
+            if d2 <= Float(0.003) * Float(0.003) { nearby.insert(slot) }
+        } : nil
+        guard let confirmed = ledger.corroborated(expected: id, proposals: extra, observeNearest: observe, read: { slot in
             let value = self.particles[slot]
             guard value.confidence == 2 else { return nil }
             return ViewLedger.Return(position: value.position, confidence: value.confidence)
@@ -124,6 +129,8 @@ final class RawDepthReplay {
             for sample in samples {
                 guard let i = frame.index(sample.position) else { continue }
                 counts[i].winners += 1
+                if nearby.contains(sample.slot) { counts[i].supported3 += 1 }
+                if wide.contains(sample.slot) { counts[i].supported8 += 1 }
                 if strict.contains(sample.slot) { counts[i].strict += 1 }
                 if extra.contains(sample.slot) { counts[i].proposed += 1 }
                 if confirmed.contains(sample.slot) { counts[i].supported += 1 }
@@ -135,6 +142,8 @@ final class RawDepthReplay {
 }
 
 struct RegionCount {
+    // Only populated for an explicit sensitivity run.
+    var supported3 = 0, supported8 = 0
     var winners = 0, strict = 0, proposed = 0, supported = 0
     var retained: Int { strict + supported }
 }

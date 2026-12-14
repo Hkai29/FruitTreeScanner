@@ -213,7 +213,7 @@ private final class DeviceRecorder: NSObject, ObservableObject, ARSessionDelegat
         queue.async { [weak self] in
             guard let self, self.runID == id else { return }
             let started = DispatchTime.now().uptimeNanoseconds
-            guard let rig = self.anchor, let report = self.replay?.finish(regions: rig), report.regions.count == 2 else {
+            guard let rig = self.anchor, let report = self.replay?.finish(regions: rig, sensitivity: true), report.regions.count == 2 else {
                 self.stop("未得到有效快照，已清除。")
                 return
             }
@@ -231,7 +231,10 @@ private final class DeviceRecorder: NSObject, ObservableObject, ARSessionDelegat
             优胜 / 严格 / 建议补回 / 支持补回 / 最终
             枝区：\(row(report.regions[0]))
             空区：\(row(report.regions[1]))
-            空区零点也可能是未观测。
+            3 / 5 / 8 mm 支持补回（最终仍用 5 mm）
+            枝区：\(report.regions[0].supported3) / \(report.regions[0].supported) / \(report.regions[0].supported8)
+            空区：\(report.regions[1].supported3) / \(report.regions[1].supported) / \(report.regions[1].supported8)
+            仅测阈值敏感性，不是配准误差。空区零点也可能是未观测。
             环形缓冲点：\(report.rawCount)
             体素优胜点：\(report.winnerSlots.count)
             严格去噪保留：\(report.strictSlots.count)
