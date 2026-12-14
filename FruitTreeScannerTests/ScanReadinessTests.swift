@@ -3402,7 +3402,7 @@ final class ScanFinalizationWorkflowTests: XCTestCase {
     @MainActor
     func testCancelledWorkflowIsReleasedWhileEstimatorIsStillSuspended() async {
         var workflow: ScanFinalizationWorkflow? = ScanFinalizationWorkflow()
-        weak let weakWorkflow = workflow
+        weak var weakWorkflow = workflow
         let harness = ScanFinalizationTestHarness()
         workflow?.finish(plan: makePlan(), latitude: 0, longitude: 0, operations: harness.operations)
         await waitUntil { harness.exportCompletions.count == 1 }
