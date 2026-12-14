@@ -66,3 +66,26 @@ precondition(report.confirmedSlots.intersection(real).count >= 18)
 precondition(report.confirmedSlots.isDisjoint(with: fake))
 precondition(report.proposedSlots.intersection(fake).count >= 18)
 print("PASS actual winner identities: shifted twig confirmed, one-view artefact gains zero points")
+
+let rig = RegionFrame(origin: .zero, right: SIMD3(1,0,0), up: SIMD3(0,1,0), back: SIMD3(0,0,1))
+precondition(rig.valid && rig.index(SIMD3(-0.23,0.2,-1.08)) == 0)
+precondition(rig.index(SIMD3(0.07,-0.2,-0.92)) == 1)
+precondition(rig.index(SIMD3(0.0699,0,-1)) == nil && rig.index(SIMD3(0.15,0,-1.3)) == nil)
+let tilted = RegionFrame(origin: SIMD3(1,2,3), right: SIMD3(0,0,-1), up: rig.up, back: rig.right)
+precondition(tilted.valid && tilted.index(SIMD3(0,2,3.15)) == 0)
+let badRig = RegionFrame(origin: .zero, right: rig.right, up: rig.up, back: -rig.back)
+precondition(!badRig.valid)
+let jig = RawDepthReplay(capacity: 5, budget: 5)
+precondition(jig.append(view: start, points: [hit(0.12),hit(-0.15),hit(-0.11)]))
+precondition(jig.append(view: side, points: [hit(0),hit(0.16),hit(0.4)]))
+let regional = jig.finish(regions: rig)!
+precondition(regional.regions.map { $0.winners } == [2,1])
+for (i, slots) in [Set([1,2]),Set([4])].enumerated() {
+    let c = regional.regions[i]
+    precondition(c.strict == regional.strictSlots.intersection(slots).count)
+    precondition(c.retained == regional.retainedSlots.intersection(slots).count)
+}
+jig.reset()
+precondition(jig.append(view: start, points: [hit(-0.15)]))
+precondition(jig.finish(regions: badRig) == nil)
+print("Region checks passed")

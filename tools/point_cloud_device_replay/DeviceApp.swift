@@ -15,7 +15,8 @@ struct ReplayProbeApp: App {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     Text("枝条复核 · 调试版").font(.title.bold())
-                    Text("将后置摄像头对准静止树枝，轻缓侧移约 20–30 厘米。开始后采集 12 帧原始深度，最长 15 秒。")
+                    Text("横置，手机顶部朝左。镜头水平对准两区中点，固定至首帧提示后再水平侧移 20–30 厘米。开始后采集 12 帧原始深度，最长 15 秒。")
+                    Text("首帧相机左 15 cm 放竖枝，右 15 cm 留空，均距前方 1 m。两区宽 16、高 40、深 16 cm。反光板放在空区后方至少 20 cm。未实测对齐时区域标签无效。")
                     Text("仅在内存处理。无照片、位置、轨迹或点云文件保存和上传。")
                         .font(.footnote).foregroundStyle(.secondary)
                     Text(recorder.status).monospacedDigit()
@@ -44,6 +45,10 @@ private final class DeviceRecorder: NSObject, ObservableObject, ARSessionDelegat
     private var replay: RawDepthReplay?
     private var runID: UUID?
     private var lastAccepted: TimeInterval?
+    private var anchor: RegionFrame?
+    private var lateral: Float = 0
+    private var drift: Float = 0
+    private var clipped = false
     private var accepted = 0
     private static let frameLimit = 12
 
@@ -104,6 +109,10 @@ private final class DeviceRecorder: NSObject, ObservableObject, ARSessionDelegat
         active = nil
         replay = nil
         runID = nil
+        anchor = nil
+        lateral = 0
+        drift = 0
+        clipped = false
         accepted = 0
         lastAccepted = nil
     }
@@ -157,10 +166,42 @@ private final class DeviceRecorder: NSObject, ObservableObject, ARSessionDelegat
             stop("原始帧或记录状态无效，已清除。")
             return
         }
+        let pose = frame.camera.transform
+        func axis(_ v: SIMD4<Float>) -> SIMD3<Float> { SIMD3(v.x,v.y,v.z) }
+        let basis = RegionFrame(origin: view.camera, right: axis(pose.columns.0),
+                                up: axis(pose.columns.1), back: axis(pose.columns.2))
+        guard basis.valid else { stop("姿态无效，已清除。"); return }
+        if anchor == nil {
+            guard basis.up.y > 0.999 else {
+                stop("请把手机顶部朝左横置，保持镜头水平后重试。")
+                return
+            }
+            anchor = basis
+        }
+        guard let rig = anchor else { return }
+        let displacement = rig.local(view.camera)
+        lateral = max(lateral, abs(displacement.x))
+        drift = max(drift, abs(displacement.y), abs(displacement.z))
+        // Conservative pinhole check, not a visibility or occlusion guarantee.
+        let k = frame.camera.intrinsics
+        let size = frame.camera.imageResolution
+        for x in [Float(-0.23), 0.23] {
+            for y in [Float(-0.2), 0.2] {
+                for z in [Float(-1.08), -0.92] {
+                    let p = rig.origin + rig.right*x + rig.up*y + rig.back*z
+                    let q = basis.local(p)
+                    let h = k * SIMD3<Float>(q.x, -q.y, -q.z)
+                    if !(h.z > 0 && h.x >= 0 && h.y >= 0 &&
+                         h.x < Float(size.width)*h.z && h.y < Float(size.height)*h.z) {
+                        clipped = true
+                    }
+                }
+            }
+        }
         lastAccepted = frame.timestamp
         accepted += 1
         guard accepted == Self.frameLimit else {
-            post("原始深度：\(accepted) / \(Self.frameLimit)", id: id, done: false)
+            post("首帧已锁定，请侧移。原始深度：\(accepted) / \(Self.frameLimit)", id: id, done: false)
             return
         }
         // Stop submission and detach before running CPU work on the same
@@ -172,12 +213,25 @@ private final class DeviceRecorder: NSObject, ObservableObject, ARSessionDelegat
         queue.async { [weak self] in
             guard let self, self.runID == id else { return }
             let started = DispatchTime.now().uptimeNanoseconds
-            guard let report = self.replay?.finish() else {
+            guard let rig = self.anchor, let report = self.replay?.finish(regions: rig), report.regions.count == 2 else {
                 self.stop("未得到有效快照，已清除。")
                 return
             }
             let elapsed = (DispatchTime.now().uptimeNanoseconds - started) / 1_000_000
+            func row(_ c: RegionCount) -> String {
+                "\(c.winners) / \(c.strict) / \(c.proposed) / \(c.supported) / \(c.retained)"
+            }
+            let warning = self.clipped || self.lateral < 0.2 || self.lateral > 0.3 ||
+                self.drift > 0.05 || report.regions[0].winners < 10
+            let diagnostic = warning ? "对照条件不足，仅供排查" : "仍需人工核实摆位及遮挡"
             self.stop("""
+            正常跟踪 12 帧 · 最大侧移 \(String(format: "%.1f", self.lateral*100)) cm
+            最大纵向或垂直偏移 \(String(format: "%.1f", self.drift*100)) cm
+            视野越界：\(self.clipped ? "是" : "未检出") · \(diagnostic)
+            优胜 / 严格 / 建议补回 / 支持补回 / 最终
+            枝区：\(row(report.regions[0]))
+            空区：\(row(report.regions[1]))
+            空区零点也可能是未观测。
             环形缓冲点：\(report.rawCount)
             体素优胜点：\(report.winnerSlots.count)
             严格去噪保留：\(report.strictSlots.count)
