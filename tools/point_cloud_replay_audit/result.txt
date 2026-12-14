@@ -1,0 +1,21 @@
+PASS limited source guard: raw-only capture, aggregate readout, no known location/file/network sink
+independence, malformed and nearby query checks passed
+generation, lease, stale callback, overlapping pending and poison checks passed
+30000 slot comparisons passed
+timestamp poison, collinearity and shared-witness checks passed
+4,000 competing operations refused while held across two threads
+512k raw, 120k proposals, no matches, single scan elapsed ms 554.865549
+PASS projection: 65 valid rays, 4 invalid depths; half-texel sensitivity at 2m (mm): 7.143581
+PASS transactional replay: valid replacement, stale bytes, physical wrap, mixed sources, rollback, reset
+CASE two views original twig / ghost winners out of 24: 23 1 strict: 1 1
+CASE persistent reflection original twig / ghost winners out of 24: 23 23 strict: 1 1
+CASE static repeated original twig / ghost winners out of 24: 1 1 strict: 1 1
+CASE medium witness original twig / ghost winners out of 24: 1 1 strict: 1 1
+CASE shifted registration original twig / ghost winners out of 24: 0 0 strict: 0 0
+FIELD REVIEW REQUIRED: repeated spatial agreement is not proof of a real twig.
+PASS raw-centre and translated matched ray; offset vs direct integer scaling (mm): 6.1911397
+DEVICE-SHAPE synthetic plane raw/ring/winners/strict/proposed/confirmed/retained [147456, 147456, 13043, 12365, 301, 0, 12365] single finish ms 231.145753
+EDGE 119999 counts(winner/strict/proposed/confirmed/retained) [119999, 118509, 321, 0, 118509] finish ms [785.348202, 1244.89109, 810.122179] median 810.122179
+EDGE 120000 counts(winner/strict/proposed/confirmed/retained) [120000, 118510, 320, 0, 118510] finish ms [786.831619, 818.269048, 746.567816] median 786.831619
+EDGE 120001 counts(winner/strict/proposed/confirmed/retained) [120000, 118502, 327, 0, 118502] finish ms [817.952707, 802.530383, 834.450962] median 817.952707
+EDGE 240001 counts(winner/strict/proposed/confirmed/retained) [120000, 113788, 5122, 0, 113788] finish ms [947.12621, 946.687968, 971.554406] median 947.12621
